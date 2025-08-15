@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Mini Task Manager</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>My Tasks ✅</h1>
+        
+        <ul id="task-list"></ul>
+        
+        <div class="input-area">
+            <input type="text" id="task-input" placeholder="New Task">
+            <button onclick="addTask()">Add Task</button>
+        </div>
+    </div>
+
+    <script>
+        const apiUrl = "https://mini-task-manager-backend.onrender.com";
+
+        // Fetch and display tasks
+        async function fetchTasks() {
+            const res = await fetch(apiUrl);
+            const tasks = await res.json();
+            const list = document.getElementById("task-list");
+            list.innerHTML = "";
+            tasks.forEach(task => {
+                const li = document.createElement("li");
+                li.textContent = task.task;
+
+                // Strike-through if completed
+                if (task.completed) li.style.textDecoration = "line-through";
+
+                // Delete button
+                const delBtn = document.createElement("button");
+                delBtn.textContent = "Delete";
+                delBtn.className = "delete-btn";
+                delBtn.onclick = () => deleteTask(task.id);
+
+                // Toggle completed button
+                const toggleBtn = document.createElement("button");
+                toggleBtn.textContent = task.completed ? "Undo" : "Complete";
+                toggleBtn.className = "toggle-btn";
+                toggleBtn.onclick = () => toggleTask(task.id);
+
+                li.appendChild(toggleBtn);
+                li.appendChild(delBtn);
+                list.appendChild(li);
+            });
+        }
+
+        // Add new task
+        async function addTask() {
+            const input = document.getElementById("task-input");
+            const task = input.value.trim();
+            if (!task) return;
+            await fetch(apiUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ task })
+            });
+            input.value = "";
+            fetchTasks();
+        }
+
+        // Delete task
+        async function deleteTask(id) {
+            await fetch(`${apiUrl}/${id}`, { method: "DELETE" });
+            fetchTasks();
+        }
+
+        // Toggle completed status
+        async function toggleTask(id) {
+            await fetch(`${apiUrl}/${id}/toggle`, { method: "POST" });
+            fetchTasks();
+        }
+
+        fetchTasks();
+    </script>
+</body>
+</html>
